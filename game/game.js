@@ -202,17 +202,20 @@ function archerUpperArm(a,b){
 function drawArcher(){
  const release=playerReleaseVisual(releasePose,releaseAngle);
  const angle=aim?aim.angle:release.angle,p=aim?aim.power:0;
- const pull=4+31*p,c=Math.cos(angle),sn=Math.sin(angle);
+ const releaseT=aim?0:Math.max(0,Math.min(1,releasePose/.18));
+ const pull=4+31*(aim?p:releaseT),c=Math.cos(angle),sn=Math.sin(angle);
  const local=(x,y)=>({x:BOW.x+x*c-y*sn,y:BOW.y+x*sn+y*c});
  // All hand and bow points share the exact same origin and rotation.
  const grip=local(10,0),nock=local(-pull,0);
  const breathing=Math.sin(clock*2.6)*.45;
  const front={x:152,y:306+breathing},rear={x:140,y:306+breathing};
- const backHand=releasePose>0&&!aim?local(-18*Math.min(1,releasePose/.18),0):nock;
- const fe=archerJoint(front,grip,25,25,1),re=archerJoint(rear,backHand,25,25,-1);
+ // The drawing hand stays attached to the string through release.
+ const backHand=nock;
+ // Elbows bend away from the torso, rather than crossing in front of it.
+ const fe=archerJoint(front,grip,25,25,-1),re=archerJoint(rear,backHand,25,25,1);
  defenderGround('player',145,350);
  // Version marker is temporary and will be removed after visual approval.
- ctx.save();ctx.font='bold 10px sans-serif';ctx.fillStyle='#f1d6a4';ctx.fillText('ARQUEIRO L152.3',108,274);ctx.restore();
+ ctx.save();ctx.font='bold 10px sans-serif';ctx.fillStyle='#f1d6a4';ctx.fillText('ARQUEIRO L152.4',108,274);ctx.restore();
  // Original art has tall/narrow individual parts; preserve their proportions.
  archerPiece('leg_left',140,350,9,26,0,.5,1);
  archerPiece('leg_right',149,350,9,26,0,.5,1);
