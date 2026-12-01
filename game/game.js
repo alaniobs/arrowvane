@@ -189,38 +189,68 @@ function archerJoint(a,b,l1,l2,side){
  return {x:a.x+u*along-v*height*side,y:a.y+v*along+u*height*side};
 }
 function archerLimb(key,a,b,w){
- const dx=b.x-a.x,dy=b.y-a.y;
- archerPiece(key,a.x,a.y,w,Math.hypot(dx,dy)+3,Math.atan2(dy,dx)-Math.PI/2,.5,.08);
+ // Keep the vambrace at its native aspect orientation, anchored at the elbow.
+ const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+ archerPiece(key,a.x,a.y,w,length+1,Math.atan2(dy,dx)-Math.PI/2,.5,0);
+}
+function archerUpperArm(a,b){
+ // The upper_arm artwork is a shoulder pauldron, not an entire arm.
+ line(a.x,a.y,b.x,b.y,'#241c1b',9);
+ line(a.x,a.y,b.x,b.y,'#594535',6);
+ archerPiece('upper_arm',a.x,a.y,11,12,Math.atan2(b.y-a.y,b.x-a.x)-Math.PI/2,.5,.12);
 }
 function drawArcher(){
- const release=playerReleaseVisual(releasePose,releaseAngle),angle=aim?aim.angle:release.angle,p=aim?aim.power:0;
- const pull=35*p,c=Math.cos(angle),sn=Math.sin(angle);
+ const release=playerReleaseVisual(releasePose,releaseAngle);
+ const angle=aim?aim.angle:release.angle,p=aim?aim.power:0;
+ const pull=4+31*p,c=Math.cos(angle),sn=Math.sin(angle);
  const local=(x,y)=>({x:BOW.x+x*c-y*sn,y:BOW.y+x*sn+y*c});
- const grip=local(12,0),nock=local(-pull,0);
- const breathe=Math.sin(clock*2.6)*.75;
- const front={x:154,y:307+breathe},rear={x:140,y:308+breathe};
- const backHand=releasePose>0&&!aim?local(-18*Math.min(1,releasePose/.18),-3):nock;
- const fe=archerJoint(front,grip,23,23,1),re=archerJoint(rear,backHand,23,23,-1);
+ // All hand and bow points share the exact same origin and rotation.
+ const grip=local(10,0),nock=local(-pull,0);
+ const breathing=Math.sin(clock*2.6)*.45;
+ const front={x:152,y:306+breathing},rear={x:140,y:306+breathing};
+ const backHand=releasePose>0&&!aim?local(-18*Math.min(1,releasePose/.18),0):nock;
+ const fe=archerJoint(front,grip,25,25,1),re=archerJoint(rear,backHand,25,25,-1);
  defenderGround('player',145,350);
- // Visual build marker for validating the deployed archer animation.
- ctx.save();ctx.fillStyle='#f1d6a4';ctx.font='bold 10px sans-serif';ctx.fillText('ARQUEIRO L152.2',108,273);ctx.restore();
- archerPiece('quiver',132,318,10,33,-.25);
- archerPiece('leg_left',139,350,12,25,0,.5,1);
- archerPiece('leg_right',150,350,12,25,0,.5,1);
- archerLimb('upper_arm',rear,re,13);archerLimb('forearm',re,backHand,11);
- archerPiece('torso',145,324+breathe,33,38,0,.5,1);
- archerPiece('head',145,294+breathe,23,25,Math.max(-.25,Math.min(.25,angle*.25)));
- archerLimb('upper_arm',front,fe,13);archerLimb('forearm',fe,grip,11);
+ // Version marker is temporary and will be removed after visual approval.
+ ctx.save();ctx.font='bold 10px sans-serif';ctx.fillStyle='#f1d6a4';ctx.fillText('ARQUEIRO L152.3',108,274);ctx.restore();
+ // Original art has tall/narrow individual parts; preserve their proportions.
+ archerPiece('leg_left',140,350,9,26,0,.5,1);
+ archerPiece('leg_right',149,350,9,26,0,.5,1);
+ archerPiece('quiver',133,323,8,29,-.15,.5,1);
+ archerUpperArm(rear,re);
+ archerLimb('forearm',re,backHand,10);
+ archerPiece('torso',145,327+breathing,19,38,0,.5,1);
+ archerPiece('head',145,298+breathing,23,24,Math.max(-.16,Math.min(.16,angle*.16)));
+ archerUpperArm(front,fe);
+ archerLimb('forearm',fe,grip,10);
  ctx.save();ctx.translate(BOW.x,BOW.y);ctx.rotate(angle);
- ctx.strokeStyle='#392a20';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,-29);ctx.quadraticCurveTo(24-p*5,0,0,29);ctx.stroke();
- ctx.strokeStyle='#b78d52';ctx.lineWidth=3.5;ctx.stroke();
- line(0,-29,-pull,0,'#e3d2ad',1);line(-pull,0,0,29,'#e3d2ad',1);
- if(aim||releasePose<=0){const tip=Math.max(31-pull,19);line(-pull,0,tip-4,0,'#d7c8aa',2);poly([[tip,0],[tip-7,-3],[tip-7,3]],'#c5d2d6');}
+ ctx.strokeStyle='#392a20';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-24);ctx.quadraticCurveTo(20,0,0,24);ctx.stroke();
+ ctx.strokeStyle='#b78d52';ctx.lineWidth=2.8;ctx.stroke();
+ line(0,-24,-pull,0,'#e3d2ad',1);
+ line(-pull,0,0,24,'#e3d2ad',1);
+ if(aim||releasePose<=0){
+   const tip=Math.max(31-pull,19);
+   line(-pull,0,tip-4,0,'#d7c8aa',2);
+   poly([[tip,0],[tip-7,-3],[tip-7,3]],'#c5d2d6');
+ }
  ctx.restore();
- archerPiece('hand',grip.x,grip.y,10,11,angle);
- archerPiece('draw_hand',backHand.x,backHand.y,10,11,angle);
- if(game.stage==='playing'&&game.selected!=='normal'&&game.ammo[game.selected]<=0){ctx.strokeStyle='#d66b70';ctx.lineWidth=2;ctx.beginPath();ctx.arc(BOW.x+15,BOW.y-8,8,0,Math.PI*2);ctx.stroke();line(BOW.x+9,BOW.y-14,BOW.x+21,BOW.y-2,'#d66b70',2)}
-if(game.stage==='playing'){ctx.strokeStyle='#ebce8744';ctx.lineWidth=1;ctx.setLineDash([4,7]);ctx.beginPath();ctx.arc(BOW.x,BOW.y,62,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);if(aim){const v=150+p*610;for(let t=.05;t<.45;t+=.06)circle(BOW.x+Math.cos(angle)*v*t,BOW.y+Math.sin(angle)*v*t+.5*G*t*t,2,'#f5dca886')}}}
+ archerPiece('hand',grip.x,grip.y,8,8,angle);
+ archerPiece('draw_hand',backHand.x,backHand.y,8,8,angle);
+ if(game.stage==='playing'&&game.selected!=='normal'&&game.ammo[game.selected]<=0){
+   ctx.strokeStyle='#d66b70';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(BOW.x+15,BOW.y-8,8,0,Math.PI*2);ctx.stroke();
+   line(BOW.x+9,BOW.y-14,BOW.x+21,BOW.y-2,'#d66b70',2);
+ }
+ if(game.stage==='playing'){
+   ctx.strokeStyle='#ebce8744';ctx.lineWidth=1;ctx.setLineDash([4,7]);
+   ctx.beginPath();ctx.arc(BOW.x,BOW.y,62,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+   if(aim){
+     const v=150+p*610;
+     for(let t=.05;t<.45;t+=.06)
+       circle(BOW.x+Math.cos(angle)*v*t,BOW.y+Math.sin(angle)*v*t+.5*G*t*t,2,'#f5dca886');
+   }
+ }
+}
 // Visual-only necromantic aura, independent of combat and poison effects.
 function drawUndeadAura(v,t,seed=0){
  ctx.save();const pulse=.5+.5*Math.sin(t*4+seed);
