@@ -28,6 +28,19 @@ jobs:
         with:
           path: game
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Aguardar disponibilidade do artefato
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 30); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -Fxq "$ARTIFACT_NAME"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Artefato ainda indisponível"
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
         with:
