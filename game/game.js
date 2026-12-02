@@ -184,7 +184,9 @@ function archerPiece(key,x,y,w,h,angle=0,px=.5,py=.5){
 }
 function archerJoint(a,b,l1,l2,side){
  const dx=b.x-a.x,dy=b.y-a.y,d=Math.max(.001,Math.hypot(dx,dy)),u=dx/d,v=dy/d;
- const reach=Math.min(l1+l2-.01,Math.max(Math.abs(l1-l2)+.01,d));
+ // All points are solved against the REAL hand distance; never clip just one side
+ // of the IK triangle, which otherwise detaches the elbow from the hand.
+ const near=Math.abs(l1-l2)+.001,reach=Math.max(near,Math.min(l1+l2-.001,d));
  const along=(l1*l1-l2*l2+reach*reach)/(2*reach),height=Math.sqrt(Math.max(0,l1*l1-along*along));
  return {x:a.x+u*along-v*height*side,y:a.y+v*along+u*height*side};
 }
@@ -203,34 +205,38 @@ function drawArcher(){
  const release=playerReleaseVisual(releasePose,releaseAngle);
  const angle=aim?aim.angle:release.angle,p=aim?aim.power:0;
  const releaseT=aim?0:Math.max(0,Math.min(1,releasePose/.18));
- const pull=4+31*(aim?p:releaseT),c=Math.cos(angle),sn=Math.sin(angle);
+ // A 35px visual draw exceeded the arm reach at steep angles. Keep the
+ // actual gameplay strength unchanged, and model a reachable 22px draw.
+ const pull=4+18*(aim?p:releaseT),c=Math.cos(angle),sn=Math.sin(angle);
  const local=(x,y)=>({x:BOW.x+x*c-y*sn,y:BOW.y+x*sn+y*c});
  // All hand and bow points share the exact same origin and rotation.
  const grip=local(10,0),nock=local(-pull,0);
  const breathing=Math.sin(clock*2.6)*.45;
- const front={x:152,y:306+breathing},rear={x:140,y:306+breathing};
+ const front={x:152,y:311+breathing},rear={x:140,y:311+breathing};
  // The drawing hand stays attached to the string through release.
  const backHand=nock;
  // Elbows bend away from the torso, rather than crossing in front of it.
- const fe=archerJoint(front,grip,25,25,-1),re=archerJoint(rear,backHand,25,25,1);
+ const fe=archerJoint(front,grip,26,27,-1),re=archerJoint(rear,backHand,26,27,1);
  defenderGround('player',145,350);
  // Version marker is temporary and will be removed after visual approval.
- ctx.save();ctx.font='bold 10px sans-serif';ctx.fillStyle='#f1d6a4';ctx.fillText('ARQUEIRO L152.4',108,274);ctx.restore();
+ ctx.save();ctx.font='bold 10px sans-serif';ctx.fillStyle='#f1d6a4';ctx.fillText('ARQUEIRO L152.5',108,274);ctx.restore();
  // Original art has tall/narrow individual parts; preserve their proportions.
  archerPiece('leg_left',140,350,9,26,0,.5,1);
  archerPiece('leg_right',149,350,9,26,0,.5,1);
- archerPiece('quiver',133,323,8,29,-.15,.5,1);
+ archerPiece('quiver',132,324,8,29,-.15,.5,1);
  archerUpperArm(rear,re);
  archerLimb('forearm',re,backHand,10);
- archerPiece('torso',145,327+breathing,19,38,0,.5,1);
- archerPiece('head',145,298+breathing,23,24,Math.max(-.16,Math.min(.16,angle*.16)));
+ // The hood ends at Y~303, while the tunic starts at Y~301.
+ // Previously both overlapped by 21px, hiding most of the armor.
+ archerPiece('torso',145,345+breathing,22,44,0,.5,1);
+ archerPiece('head',146,292+breathing,22,23,Math.max(-.12,Math.min(.12,angle*.12)));
  archerUpperArm(front,fe);
  archerLimb('forearm',fe,grip,10);
  ctx.save();ctx.translate(BOW.x,BOW.y);ctx.rotate(angle);
- ctx.strokeStyle='#392a20';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-24);ctx.quadraticCurveTo(20,0,0,24);ctx.stroke();
- ctx.strokeStyle='#b78d52';ctx.lineWidth=2.8;ctx.stroke();
- line(0,-24,-pull,0,'#e3d2ad',1);
- line(-pull,0,0,24,'#e3d2ad',1);
+ ctx.strokeStyle='#392a20';ctx.lineWidth=4.5;ctx.beginPath();ctx.moveTo(0,-22);ctx.quadraticCurveTo(20,0,0,22);ctx.stroke();
+ ctx.strokeStyle='#b78d52';ctx.lineWidth=2.5;ctx.stroke();
+ line(0,-22,-pull,0,'#e3d2ad',1);
+ line(-pull,0,0,22,'#e3d2ad',1);
  if(aim||releasePose<=0){
    const tip=Math.max(31-pull,19);
    line(-pull,0,tip-4,0,'#d7c8aa',2);
