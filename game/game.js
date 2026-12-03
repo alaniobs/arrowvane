@@ -201,7 +201,7 @@ function archerSegment(start,end,thickness){
  line(start.x,start.y,end.x,end.y,'#675343',thickness);
  ctx.restore();
 }
-function archerArm(shoulder,elbow,wrist,front){
+function archerRigArm(shoulder,elbow,wrist,front){
  archerSegment(shoulder,elbow,front?7:6);
  archerSegment(elbow,wrist,front?6:5);
  // Separate shoulder armor and forearm wraps; never stretch the armor as an arm.
@@ -229,10 +229,10 @@ function drawArcher(){
  archerPart('leg_left',140,350,10,28,0,.5,1);
  archerPart('leg_right',150,350,10,28,0,.5,1);
  archerPart('quiver',132,328,9,31,-.12,.5,1);
- archerArm(rearShoulder,rearElbow,drawHand,false);
+ archerRigArm(rearShoulder,rearElbow,drawHand,false);
  archerPart('torso',146,341+breathe,25,41,0,.5,1);
  archerPart('head',145,299+breathe,22,23,Math.max(-.1,Math.min(.1,angle*.1)));
- archerArm(frontShoulder,frontElbow,frontHand,true);
+ archerRigArm(frontShoulder,frontElbow,frontHand,true);
  // Bow rotates around the hand, not independently of it.
  ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(angle);
  ctx.strokeStyle='#382b21';ctx.lineWidth=5;ctx.lineCap='round';
